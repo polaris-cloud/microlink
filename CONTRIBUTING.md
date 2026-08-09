@@ -1,12 +1,10 @@
-# Contributing
+# 贡献指南
 
-MicroLink is an embedded network component. Changes can compile successfully and still fail only under
-NAT, DERP, reconnect, memory pressure, or long-running hardware conditions. Keep changes focused and
-record the evidence needed to review them.
+MicroLink 是嵌入式网络组件。变更即使编译成功，仍可能只在 NAT、DERP、重连、内存压力或长期硬件运行中失败。请保持改动聚焦，并记录审阅所需的证据。
 
-## Local Setup
+## 本地环境
 
-Clone the maintained fork and confirm its remotes:
+克隆维护中的 fork，并确认远端：
 
 ```bash
 git clone https://github.com/polaris-cloud/microlink.git
@@ -14,23 +12,23 @@ cd microlink
 git remote -v
 ```
 
-The normal remote layout is:
+标准远端布局：
 
-- `origin`: `polaris-cloud/microlink`, where feature branches and PRs are published.
-- `upstream`: `Csontikka/microlink`, reviewed and synchronized through dedicated PRs.
+- `origin`：`polaris-cloud/microlink`，用于发布功能分支和 PR。
+- `upstream`：`Csontikka/microlink`，通过独立 PR 审阅并同步。
 
-Activate an ESP-IDF environment before build validation:
+构建校验前激活 ESP-IDF 环境：
 
 ```bash
 source <path-to-esp-idf>/export.sh
 ./scripts/repo-harness doctor
 ```
 
-The harness reports a blocked build environment rather than installing or selecting an SDK for you.
+harness 只会报告构建环境是否阻塞，不会自动安装或选择 SDK。
 
-## Change Workflow
+## 变更流程
 
-Start from the maintained fork's current `main`:
+从维护 fork 的最新 `main` 开始：
 
 ```bash
 git fetch origin upstream
@@ -39,10 +37,9 @@ git pull --ff-only origin main
 git switch -c agent/<short-description>
 ```
 
-Keep upstream synchronization separate from feature or fix work. Review upstream commits, resolve
-behavioral differences explicitly, then update consumer pins only after validation.
+upstream 同步应与功能、修复分开。先审阅 upstream commit 并明确处理行为差异，验证完成后再更新消费方固定的 commit。
 
-Before committing:
+提交前运行：
 
 ```bash
 ./scripts/repo-harness quick
@@ -51,36 +48,30 @@ git diff --check
 git diff --stat
 ```
 
-Push the branch and open a draft PR. The PR should explain the changed behavior, affected protocol or
-resource boundary, validation performed, and any hardware or network scenario that remains untested.
+推送分支后创建 Draft PR。PR 应说明变更行为、受影响的协议或资源边界、已经执行的校验，以及尚未覆盖的硬件或网络场景。
 
-## Validation Matrix
+## 校验矩阵
 
-| Change scope | Required validation |
+| 变更范围 | 必要校验 |
 | --- | --- |
-| Guidance, scripts, or CI only | `./scripts/repo-harness quick` |
-| C source, headers, CMake, Kconfig, or examples | `quick` and `build-basic` |
-| Public API or NVS layout | Above, compatibility review, and migration/reset impact |
-| WireGuard, crypto, endpoint trust, DERP, STUN, DISCO, routing, or recovery | Above plus focused real-device tests |
-| Memory sizing or task lifecycle | Above plus heap, stack high-water, restart, and soak evidence |
+| 指南、脚本或 CI | `./scripts/repo-harness quick` |
+| C 源码、header、CMake、Kconfig 或 example | `quick` 和 `build-basic` |
+| 公共 API 或 NVS 布局 | 上述校验、兼容性审阅及迁移/重置影响 |
+| WireGuard、crypto、endpoint 信任、DERP、STUN、DISCO、路由或恢复 | 上述校验及聚焦的真实设备测试 |
+| 内存尺寸或任务生命周期 | 上述校验及 heap、stack high-water、重启和 soak 证据 |
 
-Hardware validation must record the board, ESP-IDF version, firmware commit, underlay network, peer,
-direct/DERP route, duration, and observed result. Flashing and NVS erasure are manual operations and
-must not be hidden inside repository validation scripts.
+硬件验证必须记录开发板、ESP-IDF 版本、固件 commit、底层网络、peer、direct/DERP 路径、持续时间和实际结果。刷写和 NVS 擦除只能手动执行，不得隐藏在仓库校验脚本中。
 
-## Credentials And Device Data
+## 凭据与设备数据
 
-Use ignored `sdkconfig`, `sdkconfig.credentials`, or local menuconfig values for credentials. Never
-paste reusable auth keys, private keys, Wi-Fi passwords, SIM identifiers, real peer names, control-plane
-responses, or device logs containing those values into commits, issues, or PRs.
+凭据应写入已忽略的 `sdkconfig`、`sdkconfig.credentials` 或本地 menuconfig。不得向 commit、Issue 或 PR 粘贴可复用 auth key、私钥、Wi-Fi 密码、SIM 标识、真实 peer 名称、控制面响应，或包含这些内容的设备日志。
 
-Example credential files must contain unmistakable placeholders. If a secret is committed, revoke it
-before rewriting history and report the exposure through the repository's security channel.
+示例凭据文件必须使用清晰的占位符。如果密钥已经提交，应先撤销密钥，再重写历史，并通过仓库的安全渠道报告泄露。
 
-## Pull Requests
+## Pull Request
 
-- Keep one behavior change per PR when practical.
-- Link the motivating issue or consumer requirement.
-- Call out public API, NVS, task, memory, routing, and security effects.
-- Include commands that actually ran and distinguish PASS, FAIL, BLOCKED, and SKIPPED.
-- Leave the PR in draft while required hardware or network validation is outstanding.
+- 实际可行时，一个 PR 只处理一个行为变更。
+- 关联对应的 Issue 或消费方需求。
+- 明确说明公共 API、NVS、任务、内存、路由和安全影响。
+- 列出实际运行过的命令，并区分 `PASS`、`FAIL`、`BLOCKED` 和 `SKIPPED`。
+- 仍缺少必要硬件或网络验证时，PR 保持 Draft。

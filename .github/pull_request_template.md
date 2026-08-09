@@ -1,28 +1,27 @@
-## Summary
+## 变更摘要
 
-Describe the behavior changed and why it belongs in MicroLink rather than a consumer repository.
+说明改变了什么行为，以及为什么它应放在 MicroLink，而不是消费方仓库中。
 
-## Impact
+## 影响范围
 
-- Public API:
-- NVS or identity:
-- Tasks, memory, or timing:
-- Routing, direct UDP, or DERP:
-- Security or credential handling:
+- 公共 API：
+- NVS 或身份：
+- 任务、内存或时序：
+- 路由、direct UDP 或 DERP：
+- 安全或凭据处理：
 
-## Validation
+## 校验
 
 - [ ] `./scripts/repo-harness quick`
-- [ ] `./scripts/repo-harness build-basic` for source, header, CMake, Kconfig, or example changes
-- [ ] Relevant real-device scenario recorded for network, crypto, NVS, recovery, or routing changes
+- [ ] 修改源码、header、CMake、Kconfig 或 example 时运行 `./scripts/repo-harness build-basic`
+- [ ] 修改网络、crypto、NVS、恢复或路由逻辑时，记录对应的真实设备测试
 
-Commands and outcomes:
+执行的命令与结果：
 
 ```text
 PASS / FAIL / BLOCKED / SKIPPED
 ```
 
-## Remaining Risk
+## 剩余风险
 
-List untested hardware, underlay networks, Tailnet paths, peer counts, or long-running conditions. Keep
-the PR in draft while a required validation item remains outstanding.
+列出尚未测试的硬件、底层网络、Tailnet 路径、peer 数量或长期运行条件。缺少必要验证时，PR 保持 Draft。

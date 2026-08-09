@@ -1,4 +1,4 @@
-name: Repository validation
+name: 仓库校验
 
 on:
   pull_request:
@@ -15,14 +15,14 @@ concurrency:
 
 jobs:
   quick:
-    name: Quick harness checks
+    name: 快速 harness 检查
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - name: Check out repository
+      - name: 检出仓库
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           fetch-depth: 0
 
-      - name: Run repository validation
+      - name: 运行仓库校验
         run: ./scripts/repo-harness quick

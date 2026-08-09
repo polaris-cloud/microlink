@@ -38,4 +38,7 @@ jobs:
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
 
       - name: 编译 ESP32-S3 basic_connect 示例
-        run: ./scripts/repo-harness build-basic
+        shell: bash
+        run: |
+          source /opt/esp/idf/export.sh
+          ./scripts/repo-harness build-basic

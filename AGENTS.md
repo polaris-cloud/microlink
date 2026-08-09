@@ -53,3 +53,8 @@
 ```
 
 `quick` 是 PR 必须通过的检查。修改源码、CMake、Kconfig 或公共 header 时还要运行 `build-basic`。修改网络、crypto、NVS、恢复或路由逻辑时，还要按照 `TESTING_GUIDE.md` 在真实硬件上执行对应测试矩阵。
+
+## Code Review Rules
+
+- 审查 PR 时必须读取 [`docs/code-review-rules.md`](docs/code-review-rules.md)，并只应用与变更路径匹配的章节。
+- 只报告由本次变更新增、可操作且影响行为的问题；格式、lint 和确定性构建检查交给 CI。

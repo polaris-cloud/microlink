@@ -1,0 +1,149 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$repo_root"
+
+pass() {
+    printf 'PASS: %s\n' "$1"
+}
+
+fail() {
+    printf 'FAIL: %s\n' "$1" >&2
+    exit 1
+}
+
+blocked() {
+    printf 'BLOCKED: %s\n' "$1" >&2
+    exit 2
+}
+
+check_harness() {
+    local required_files=(
+        AGENTS.md
+        CONTRIBUTING.md
+        scripts/repo-harness
+        .github/workflows/ci.yml
+        .github/pull_request_template.md
+    )
+
+    local path
+    for path in "${required_files[@]}"; do
+        [[ -f "$path" ]] || fail "required harness file is missing: $path"
+    done
+
+    [[ -x scripts/repo-harness ]] || fail "scripts/repo-harness must be executable"
+
+    local agent_lines
+    agent_lines="$(wc -l < AGENTS.md | tr -d ' ')"
+    (( agent_lines <= 150 )) || fail "AGENTS.md exceeds the 150-line context budget"
+
+    [[ -L components/wireguard_lwip ]] || fail "components/wireguard_lwip must remain a symlink"
+    [[ "$(readlink components/wireguard_lwip)" == "microlink/components/wireguard_lwip" ]] ||
+        fail "components/wireguard_lwip points at an unexpected target"
+
+    grep -Fq './scripts/repo-harness quick' AGENTS.md ||
+        fail "AGENTS.md does not route to the quick validation command"
+    grep -Fq './scripts/repo-harness quick' CONTRIBUTING.md ||
+        fail "CONTRIBUTING.md does not route to the quick validation command"
+    grep -Fq './scripts/repo-harness quick' .github/workflows/ci.yml ||
+        fail "CI does not call the repository-owned quick validation command"
+
+    if grep -nE '/Users/|/home/[A-Za-z0-9._-]+' \
+        AGENTS.md CONTRIBUTING.md .github/pull_request_template.md .github/workflows/ci.yml; then
+        fail "repository guidance contains a machine-specific absolute path"
+    fi
+
+    local credential_files
+    credential_files="$(git ls-files | grep -E '(^|/)(sdkconfig|sdkconfig\.old|sdkconfig\.credentials)$' || true)"
+    [[ -z "$credential_files" ]] || fail "tracked credential/config files found: $credential_files"
+
+    local secret_hits
+    secret_hits="$(git grep -n -E '(tskey-auth|hskey-auth)-[A-Za-z0-9_-]{20,}' -- \
+        ':!*.example' ':!scripts/repo-harness' || true)"
+    [[ -z "$secret_hits" ]] || fail "possible reusable auth key found in tracked files: $secret_hits"
+
+    pass "repository harness structure and safety checks"
+}
+
+check_diff() {
+    if [[ -n "${GITHUB_BASE_REF:-}" ]] && git rev-parse --verify "origin/${GITHUB_BASE_REF}" >/dev/null 2>&1; then
+        git diff --check "origin/${GITHUB_BASE_REF}...HEAD"
+    else
+        git diff --check
+        git diff --cached --check
+    fi
+    pass "Git whitespace checks"
+}
+
+doctor() {
+    local missing=0
+    local command_name
+    for command_name in git cmake idf.py; do
+        if command -v "$command_name" >/dev/null 2>&1; then
+            printf 'PASS: %s: %s\n' "$command_name" "$(command -v "$command_name")"
+        else
+            printf 'BLOCKED: %s is not available in PATH\n' "$command_name" >&2
+            missing=1
+        fi
+    done
+
+    if (( missing != 0 )); then
+        blocked "activate a supported ESP-IDF environment before build validation"
+    fi
+
+    idf.py --version
+    pass "build environment"
+}
+
+quick() {
+    check_harness
+    check_diff
+}
+
+build_basic() {
+    command -v idf.py >/dev/null 2>&1 ||
+        blocked "idf.py is not available; source the ESP-IDF export script first"
+
+    (
+        cd examples/basic_connect
+        idf.py build
+    )
+    pass "examples/basic_connect ESP-IDF build"
+}
+
+usage() {
+    cat <<'EOF'
+Usage: ./scripts/repo-harness <command>
+
+Commands:
+  doctor       Report whether the ESP-IDF build environment is ready.
+  quick        Run harness, credential, symlink, CI drift, and diff checks.
+  build-basic  Build the Wi-Fi basic_connect ESP-IDF example without flashing.
+  all          Run quick, doctor, and build-basic.
+EOF
+}
+
+case "${1:-}" in
+    doctor)
+        doctor
+        ;;
+    quick)
+        quick
+        ;;
+    build-basic)
+        build_basic
+        ;;
+    all)
+        quick
+        doctor
+        build_basic
+        ;;
+    -h|--help|help)
+        usage
+        ;;
+    *)
+        usage >&2
+        exit 64
+        ;;
+esac
